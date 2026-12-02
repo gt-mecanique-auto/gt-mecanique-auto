@@ -1,13 +1,10 @@
+
 (() => {
   'use strict';
 
-  const FORMSUBMIT_ENDPOINT = 'https://formsubmit.co/ajax/gt.mecaniqueauto@gmail.com';
-  // Si vous hébergez le site sur un serveur PHP (OVH, o2switch, Ionos...) et préférez
-  // envoyer les e-mails via votre propre domaine, remplacez l'URL ci-dessus par :
-  // const CONTACT_ENDPOINT = 'contact.php';
-  const CONTACT_ENDPOINT = FORMSUBMIT_ENDPOINT;
+  const CONTACT_ENDPOINT = 'https://api.web3forms.com/submit';
 
-  // 1. Année dynamique dans le pied de page
+  // 1. Année dynamique
   const yearEl = document.getElementById('current-year');
   if (yearEl) {
     yearEl.textContent = String(new Date().getFullYear());
@@ -29,11 +26,11 @@
       mainNav.classList.toggle('is-open', !expanded);
     });
 
-    mainNav.querySelectorAll('a').forEach((link) => {
+    mainNav.querySelectorAll('a').forEach(link => {
       link.addEventListener('click', closeNav);
     });
 
-    document.addEventListener('keydown', (event) => {
+    document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && mainNav.classList.contains('is-open')) {
         closeNav();
         navToggle.focus();
@@ -41,52 +38,54 @@
     });
   }
 
-  // 3. Filtrage des fiches prestations
+  // 3. Filtres des prestations
   const filterButtons = document.querySelectorAll('.filter-btn');
   const serviceCards = document.querySelectorAll('#services-grid .service-card');
 
-  filterButtons.forEach((btn) => {
+  filterButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       const selected = btn.getAttribute('data-filter');
 
-      filterButtons.forEach((item) => {
-        const isCurrent = item === btn;
-        item.classList.toggle('is-active', isCurrent);
-        item.setAttribute('aria-selected', String(isCurrent));
+      filterButtons.forEach(item => {
+        const active = item === btn;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-selected', String(active));
       });
 
-      serviceCards.forEach((card) => {
+      serviceCards.forEach(card => {
         const category = card.getAttribute('data-category');
-        const visible = selected === 'all' || category === selected;
-        card.hidden = !visible;
+        card.hidden = !(selected === 'all' || category === selected);
       });
     });
   });
 
-  // 4. Agrandissement des photos de l'atelier (lightbox)
+  // 4. Visionneuse photos
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightbox-img');
   const lightboxCaption = document.getElementById('lightbox-caption');
   const lightboxClose = document.getElementById('lightbox-close');
+
   let lastTrigger = null;
 
   if (lightbox && lightboxImg && lightboxCaption && lightboxClose) {
+
     const closeLightbox = () => {
       lightbox.hidden = true;
       lightboxImg.removeAttribute('src');
+
       if (lastTrigger) {
         lastTrigger.focus();
         lastTrigger = null;
       }
     };
 
-    document.querySelectorAll('[data-lightbox-src]').forEach((trigger) => {
+    document.querySelectorAll('[data-lightbox-src]').forEach(trigger => {
       trigger.addEventListener('click', () => {
         const src = trigger.getAttribute('data-lightbox-src');
         const caption = trigger.getAttribute('data-lightbox-caption') || '';
         const innerImg = trigger.querySelector('img');
-        lastTrigger = trigger;
 
+        lastTrigger = trigger;
         lightboxImg.src = src || '';
         lightboxImg.alt = innerImg ? innerImg.alt : caption;
         lightboxCaption.textContent = caption;
@@ -97,46 +96,34 @@
 
     lightboxClose.addEventListener('click', closeLightbox);
 
-    lightbox.addEventListener('click', (event) => {
-      if (event.target === lightbox) {
-        closeLightbox();
-      }
+    lightbox.addEventListener('click', event => {
+      if (event.target === lightbox) closeLightbox();
     });
 
-    document.addEventListener('keydown', (event) => {
+    document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !lightbox.hidden) {
         closeLightbox();
       }
     });
   }
 
-  // 5. Envoi du formulaire par e-mail depuis le site
+  // 5. Formulaire de contact Web3Forms
   const form = document.getElementById('devis-form');
   const statusBox = document.getElementById('form-status');
   const submitBtn = document.getElementById('submit-btn');
 
   if (form && statusBox && submitBtn) {
-    const showStatus = (type, html) => {
+
+    const showStatus = (type, message) => {
       statusBox.hidden = false;
       statusBox.className = `form-status form-status--${type}`;
-      statusBox.innerHTML = html;
+      statusBox.textContent = message;
     };
 
-    const escapeHtml = (str) =>
-      str.replace(/[&<>"']/g, (char) => {
-        const map = {
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;'
-        };
-        return map[char];
-      });
-
-    const buildMailtoLink = (data) => {
+    const buildMailtoLink = data => {
       const subject = `Demande de devis — ${data.vehicule || data.typeVehicule}`;
-      const bodyLines = [
+
+      const body = [
         'Bonjour GT Mécanique Auto,',
         '',
         `Nom : ${data.nom}`,
@@ -147,11 +134,12 @@
         '',
         'Détails de la demande :',
         data.message
-      ];
-      return `mailto:gt.mecaniqueauto@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+      ].join('\n');
+
+      return `mailto:gt.mecaniqueauto@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
 
-    form.addEventListener('submit', async (event) => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
 
       const nom = form.elements.nom.value.trim();
@@ -161,14 +149,22 @@
       const vehicule = form.elements.vehicule.value.trim();
       const message = form.elements.message.value.trim();
       const consent = form.elements.rgpd.checked;
-      const honeypot = form.elements._honey ? form.elements._honey.value : '';
 
-      if (honeypot) {
+      const accessKey = form.elements.access_key
+        ? form.elements.access_key.value.trim()
+        : '';
+
+      // Protection anti-spam
+      const botcheck = form.elements.botcheck;
+      const honey = form.elements._honey;
+
+      if ((botcheck && botcheck.checked) || (honey && honey.value.trim())) {
         return;
       }
 
+      // Vérification des champs
       if (!nom || !telephone || !email || !message) {
-        showStatus('error', 'Merci de remplir tous les champs obligatoires marqués d’un astérisque (*).');
+        showStatus('error', 'Merci de remplir tous les champs obligatoires.');
         return;
       }
 
@@ -178,80 +174,85 @@
       }
 
       if (!consent) {
-        showStatus('error', 'Merci de cocher la case de consentement avant l’envoi.');
+        showStatus('error', 'Merci de cocher la case de consentement.');
         return;
       }
 
-      const payload = {
+      if (!accessKey || accessKey.includes('COLLEZ_VOTRE_ACCESS_KEY')) {
+        showStatus('error', 'La clé Web3Forms est absente. Vérifiez votre fichier index.html.');
+        return;
+      }
+
+      const mailtoHref = buildMailtoLink({
         nom,
         telephone,
         email,
         typeVehicule,
         vehicule,
         message
-      };
+      });
 
-      const mailtoHref = buildMailtoLink(payload);
+      const originalText = submitBtn.textContent;
 
-      // En ouverture locale directe (file://), FormSubmit bloque les requêtes sans domaine HTTP(S)
-      if (window.location.protocol === 'file:' && CONTACT_ENDPOINT.startsWith('https://formsubmit.co')) {
-        showStatus(
-          'error',
-          `L’envoi automatique nécessite que le site soit hébergé en ligne (http/https). ` +
-            `<br><a class="form-status__fallback" href="${escapeHtml(mailtoHref)}">Ouvrir la demande pré-remplie dans votre messagerie →</a>`
-        );
-        return;
-      }
-
-      const defaultBtnText = submitBtn.textContent;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Envoi en cours...';
       statusBox.hidden = true;
 
       try {
+        const payload = {
+          access_key: accessKey,
+          subject: `Nouvelle demande de devis — ${nom}`,
+          from_name: 'Site GT Mécanique Auto',
+          name: nom,
+          email: email,
+          telephone: telephone,
+          type_vehicule: typeVehicule,
+          vehicule: vehicule || 'Non précisé',
+          message: message
+        };
+
         const response = await fetch(CONTACT_ENDPOINT, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Accept: 'application/json'
+            'Accept': 'application/json'
           },
-          body: JSON.stringify({
-            Nom: nom,
-            Téléphone: telephone,
-            Email: email,
-            'Type de véhicule': typeVehicule,
-            Véhicule: vehicule || 'Non précisé',
-            Message: message,
-            _replyto: email,
-            _subject: `Devis site web — ${nom} (${vehicule || typeVehicule})`,
-            _template: 'table',
-            _captcha: 'false'
-          })
+          body: JSON.stringify(payload)
         });
 
-        const result = await response.json().catch(() => ({}));
+        const result = await response.json();
 
-        if (!response.ok || result.success === false || result.success === 'false') {
-          throw new Error(result.message || 'Erreur lors de l’envoi');
+        if (!response.ok || result.success !== true) {
+          throw new Error(result.message || 'Erreur lors de l’envoi.');
         }
 
         form.reset();
+
         showStatus(
           'success',
-          `Merci ${escapeHtml(nom)}. Votre demande a bien été transmise par e-mail à GT Mécanique Auto. ` +
-            `En cas d’urgence, appelez directement le <strong>02 31 50 64 03</strong> ou le <strong>06 19 85 22 33</strong>.`
+          `Merci ${nom} ! Votre demande a bien été envoyée à GT Mécanique Auto. Nous vous répondrons rapidement. En cas d’urgence, appelez le 02 31 50 64 03.`
         );
-      } catch (_err) {
-        showStatus(
-          'error',
-          `L’envoi automatique n’a pas pu aboutir pour le moment. Vous pouvez appeler le ` +
-            `<strong>02 31 50 64 03</strong> ou envoyer directement votre message : ` +
-            `<br><a class="form-status__fallback" href="${escapeHtml(mailtoHref)}">Envoyer via votre messagerie (gt.mecaniqueauto@gmail.com) →</a>`
-        );
+
+      } catch (error) {
+        console.error('Erreur Web3Forms :', error);
+
+        statusBox.hidden = false;
+        statusBox.className = 'form-status form-status--error';
+        statusBox.textContent =
+          `L'envoi a échoué : ${error.message}. Vous pouvez aussi nous contacter au 02 31 50 64 03. `;
+
+        const link = document.createElement('a');
+        link.className = 'form-status__fallback';
+        link.href = mailtoHref;
+        link.textContent = 'Envoyer via votre messagerie';
+
+        statusBox.appendChild(link);
+
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = defaultBtnText;
+        submitBtn.textContent = originalText;
       }
     });
   }
+
 })();
