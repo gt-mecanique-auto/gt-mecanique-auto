@@ -2,12 +2,13 @@
 (() => {
   'use strict';
 
-  const CONTACT_ENDPOINT = 'https://api.web3forms.com/submit';
+  const WEB3FORMS_URL = 'https://api.web3forms.com/submit';
 
-  // 1. Année dynamique
+  // 1. Année automatique
   const yearEl = document.getElementById('current-year');
+
   if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
+    yearEl.textContent = new Date().getFullYear();
   }
 
   // 2. Menu mobile
@@ -22,6 +23,7 @@
 
     navToggle.addEventListener('click', () => {
       const expanded = navToggle.getAttribute('aria-expanded') === 'true';
+
       navToggle.setAttribute('aria-expanded', String(!expanded));
       mainNav.classList.toggle('is-open', !expanded);
     });
@@ -40,7 +42,9 @@
 
   // 3. Filtres des prestations
   const filterButtons = document.querySelectorAll('.filter-btn');
-  const serviceCards = document.querySelectorAll('#services-grid .service-card');
+  const serviceCards = document.querySelectorAll(
+    '#services-grid .service-card'
+  );
 
   filterButtons.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -59,7 +63,7 @@
     });
   });
 
-  // 4. Visionneuse photos
+  // 4. Agrandissement des photos
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightbox-img');
   const lightboxCaption = document.getElementById('lightbox-caption');
@@ -97,7 +101,9 @@
     lightboxClose.addEventListener('click', closeLightbox);
 
     lightbox.addEventListener('click', event => {
-      if (event.target === lightbox) closeLightbox();
+      if (event.target === lightbox) {
+        closeLightbox();
+      }
     });
 
     document.addEventListener('keydown', event => {
@@ -120,7 +126,12 @@
       statusBox.textContent = message;
     };
 
-    const buildMailtoLink = data => {
+    const getValue = id => {
+      const element = document.getElementById(id);
+      return element ? element.value.trim() : '';
+    };
+
+    const buildMailto = data => {
       const subject = `Demande de devis — ${data.vehicule || data.typeVehicule}`;
 
       const body = [
@@ -142,23 +153,26 @@
     form.addEventListener('submit', async event => {
       event.preventDefault();
 
-      const nom = form.elements.nom.value.trim();
-      const telephone = form.elements.telephone.value.trim();
-      const email = form.elements.email.value.trim();
-      const typeVehicule = form.elements['type-vehicule'].value;
-      const vehicule = form.elements.vehicule.value.trim();
-      const message = form.elements.message.value.trim();
-      const consent = form.elements.rgpd.checked;
+      // Récupération par ID HTML
+      const nom = getValue('nom');
+      const telephone = getValue('telephone');
+      const email = getValue('email');
+      const typeVehicule = getValue('type-vehicule');
+      const vehicule = getValue('vehicule');
+      const message = getValue('message');
 
-      const accessKey = form.elements.access_key
-        ? form.elements.access_key.value.trim()
-        : '';
+      const consentElement = document.getElementById('rgpd');
+      const consent = consentElement ? consentElement.checked : false;
+
+      const keyElement = form.querySelector('[name="access_key"]');
+      const accessKey = keyElement ? keyElement.value.trim() : '';
 
       // Protection anti-spam
-      const botcheck = form.elements.botcheck;
-      const honey = form.elements._honey;
+      const honey = form.querySelector('[name="_honey"]');
+      const botcheck = form.querySelector('[name="botcheck"]');
 
-      if ((botcheck && botcheck.checked) || (honey && honey.value.trim())) {
+      if ((honey && honey.value.trim()) ||
+          (botcheck && botcheck.checked)) {
         return;
       }
 
@@ -178,20 +192,21 @@
         return;
       }
 
-      if (!accessKey || accessKey.includes('COLLEZ_VOTRE_ACCESS_KEY')) {
+      if (!accessKey || accessKey.includes('COLLEZ_VOTRE')) {
         showStatus('error', 'La clé Web3Forms est absente. Vérifiez votre fichier index.html.');
         return;
       }
 
-      const mailtoHref = buildMailtoLink({
+      const data = {
         nom,
         telephone,
         email,
         typeVehicule,
         vehicule,
         message
-      });
+      };
 
+      const mailtoLink = buildMailto(data);
       const originalText = submitBtn.textContent;
 
       submitBtn.disabled = true;
@@ -199,38 +214,37 @@
       statusBox.hidden = true;
 
       try {
-        const payload = {
-          access_key: accessKey,
-          subject: `Nouvelle demande de devis — ${nom}`,
-          from_name: 'Site GT Mécanique Auto',
-          name: nom,
-          email: email,
-          telephone: telephone,
-          type_vehicule: typeVehicule,
-          vehicule: vehicule || 'Non précisé',
-          message: message
-        };
+        const payload = new FormData();
 
-        const response = await fetch(CONTACT_ENDPOINT, {
+        payload.append('access_key', accessKey);
+        payload.append('subject', `Nouvelle demande de devis — ${nom}`);
+        payload.append('from_name', 'Site GT Mécanique Auto');
+        payload.append('name', nom);
+        payload.append('email', email);
+        payload.append('telephone', telephone);
+        payload.append('type_vehicule', typeVehicule);
+        payload.append('vehicule', vehicule || 'Non précisé');
+        payload.append('message', message);
+
+        const response = await fetch(WEB3FORMS_URL, {
           method: 'POST',
+          body: payload,
           headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(payload)
+            Accept: 'application/json'
+          }
         });
 
         const result = await response.json();
 
         if (!response.ok || result.success !== true) {
-          throw new Error(result.message || 'Erreur lors de l’envoi.');
+          throw new Error(result.message || `Erreur HTTP ${response.status}`);
         }
 
         form.reset();
 
         showStatus(
           'success',
-          `Merci ${nom} ! Votre demande a bien été envoyée à GT Mécanique Auto. Nous vous répondrons rapidement. En cas d’urgence, appelez le 02 31 50 64 03.`
+          `Merci ${nom} ! Votre demande a bien été envoyée à GT Mécanique Auto. Nous vous répondrons rapidement. En cas d'urgence, appelez le 02 31 50 64 03.`
         );
 
       } catch (error) {
@@ -238,13 +252,14 @@
 
         statusBox.hidden = false;
         statusBox.className = 'form-status form-status--error';
+
         statusBox.textContent =
-          `L'envoi a échoué : ${error.message}. Vous pouvez aussi nous contacter au 02 31 50 64 03. `;
+          `L'envoi a échoué : ${error.message}. Vous pouvez aussi nous contacter par e-mail : `;
 
         const link = document.createElement('a');
+        link.href = mailtoLink;
         link.className = 'form-status__fallback';
-        link.href = mailtoHref;
-        link.textContent = 'Envoyer via votre messagerie';
+        link.textContent = 'Envoyer par votre messagerie';
 
         statusBox.appendChild(link);
 
