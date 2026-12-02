@@ -2,7 +2,11 @@
 (() => {
   'use strict';
 
-  const WEB3FORMS_URL = 'https://api.web3forms.com/submit';
+  // CONFIGURATION SUPABASE
+  const SUPABASE_URL = 'https://kbibazroiefrrprsxjra.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_DXxIjZ_ndI9jJzhLGI42Yg_KKCkDUWX';
+  const SUPABASE_FUNCTION_URL =
+    `${SUPABASE_URL}/functions/v1/nouvelle-demande`;
 
   // 1. Année automatique
   const yearEl = document.getElementById('current-year');
@@ -22,9 +26,7 @@
     };
 
     navToggle.addEventListener('click', () => {
-      const isOpen =
-        navToggle.getAttribute('aria-expanded') === 'true';
-
+      const isOpen = navToggle.getAttribute('aria-expanded') === 'true';
       navToggle.setAttribute('aria-expanded', String(!isOpen));
       mainNav.classList.toggle('is-open', !isOpen);
     });
@@ -34,9 +36,7 @@
     });
 
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        closeNav();
-      }
+      if (event.key === 'Escape') closeNav();
     });
   }
 
@@ -96,7 +96,6 @@
         lightboxImg.alt = image ? image.alt : caption;
         lightboxCaption.textContent = caption;
         lightbox.hidden = false;
-
         lightboxClose.focus();
       });
     });
@@ -104,9 +103,7 @@
     lightboxClose.addEventListener('click', closeLightbox);
 
     lightbox.addEventListener('click', event => {
-      if (event.target === lightbox) {
-        closeLightbox();
-      }
+      if (event.target === lightbox) closeLightbox();
     });
 
     document.addEventListener('keydown', event => {
@@ -116,13 +113,12 @@
     });
   }
 
-  // 5. Formulaire de contact Web3Forms
+  // 5. Formulaire de devis connecté à Supabase
   const form = document.getElementById('devis-form');
   const statusBox = document.getElementById('form-status');
   const submitBtn = document.getElementById('submit-btn');
 
   if (form && statusBox && submitBtn) {
-
     const showStatus = (type, message) => {
       statusBox.hidden = false;
       statusBox.className = `form-status form-status--${type}`;
@@ -130,63 +126,29 @@
     };
 
     const getValue = id => {
-      const element = form.elements.namedItem(id);
+      const element = document.getElementById(id);
       return element && 'value' in element
         ? element.value.trim()
         : '';
     };
 
-    const buildMailto = data => {
-      const subject = `Demande de devis — ${
-        data.vehicule || data.typeVehicule
-      }`;
-
-      const body = [
-        'Bonjour GT Mécanique Auto,',
-        '',
-        `Nom : ${data.nom}`,
-        `Téléphone : ${data.telephone}`,
-        `E-mail : ${data.email}`,
-        `Type de véhicule : ${data.typeVehicule}`,
-        `Véhicule : ${data.vehicule || 'Non précisé'}`,
-        '',
-        'Détails de la demande :',
-        data.message
-      ].join('\n');
-
-      return `mailto:gt.mecaniqueauto@gmail.com?subject=${
-        encodeURIComponent(subject)
-      }&body=${encodeURIComponent(body)}`;
-    };
-
     form.addEventListener('submit', async event => {
       event.preventDefault();
 
-      // Récupération de la clé Web3Forms
-      const keyField = form.elements.namedItem('access_key');
-      const accessKey = keyField
-        ? keyField.value.trim()
-        : '';
-
-      // Récupération des champs
       const data = {
         nom: getValue('nom'),
         telephone: getValue('telephone'),
         email: getValue('email'),
-        typeVehicule: getValue('type-vehicule'),
+        type_vehicule: getValue('type-vehicule'),
         vehicule: getValue('vehicule'),
         message: getValue('message')
       };
 
-      const consent = form.elements.namedItem('rgpd');
-      const botcheck = form.elements.namedItem('botcheck');
+      const consent = document.getElementById('rgpd');
+      const botcheck = form.querySelector('[name="botcheck"]');
 
-      // Vérification anti-spam
-      if (botcheck && botcheck.checked) {
-        return;
-      }
+      if (botcheck && botcheck.checked) return;
 
-      // Vérification des champs obligatoires
       if (
         !data.nom ||
         !data.telephone ||
@@ -201,34 +163,26 @@
       }
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-        showStatus(
-          'error',
-          'Merci de saisir une adresse e-mail valide.'
-        );
+        showStatus('error', 'Merci de saisir une adresse e-mail valide.');
         return;
       }
 
       if (!consent || !consent.checked) {
+        showStatus('error', 'Merci de cocher la case de consentement.');
+        return;
+      }
+
+      if (
+        !SUPABASE_PUBLISHABLE_KEY ||
+        SUPABASE_PUBLISHABLE_KEY === 'COLLE_TA_PUBLISHABLE_KEY_ICI'
+      ) {
         showStatus(
           'error',
-          'Merci de cocher la case de consentement.'
+          'La configuration du formulaire est incomplète.'
         );
         return;
       }
 
-      // Vérification de la clé
-      if (!accessKey || accessKey.includes('COLLEZ_VOTRE')) {
-        showStatus(
-          'error',
-          'La clé Web3Forms est introuvable. Vérifiez le champ access_key dans index.html.'
-        );
-        console.error(
-          'Web3Forms : champ access_key absent ou vide.'
-        );
-        return;
-      }
-
-      const mailtoLink = buildMailto(data);
       const originalText = submitBtn.textContent;
 
       submitBtn.disabled = true;
@@ -236,37 +190,20 @@
       statusBox.hidden = true;
 
       try {
-        const payload = new FormData();
-
-        payload.append('access_key', accessKey);
-        payload.append(
-          'subject',
-          `Nouvelle demande de devis — ${data.nom}`
-        );
-        payload.append('from_name', 'Site GT Mécanique Auto');
-        payload.append('name', data.nom);
-        payload.append('email', data.email);
-        payload.append('telephone', data.telephone);
-        payload.append('type_vehicule', data.typeVehicule);
-        payload.append(
-          'vehicule',
-          data.vehicule || 'Non précisé'
-        );
-        payload.append('message', data.message);
-
-        const response = await fetch(WEB3FORMS_URL, {
+        const response = await fetch(SUPABASE_FUNCTION_URL, {
           method: 'POST',
-          body: payload,
           headers: {
-            Accept: 'application/json'
-          }
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_PUBLISHABLE_KEY
+          },
+          body: JSON.stringify(data)
         });
 
         const result = await response.json();
 
         if (!response.ok || result.success !== true) {
           throw new Error(
-            result.message || `Erreur HTTP ${response.status}`
+            result.error || `Erreur HTTP ${response.status}`
           );
         }
 
@@ -278,19 +215,12 @@
         );
 
       } catch (error) {
-        console.error('Erreur Web3Forms :', error);
+        console.error('Erreur lors de l’envoi :', error);
 
-        statusBox.hidden = false;
-        statusBox.className = 'form-status form-status--error';
-        statusBox.textContent =
-          `L'envoi a échoué : ${error.message}. Vous pouvez aussi nous contacter par e-mail : `;
-
-        const link = document.createElement('a');
-        link.href = mailtoLink;
-        link.className = 'form-status__fallback';
-        link.textContent = 'Envoyer par votre messagerie';
-
-        statusBox.appendChild(link);
+        showStatus(
+          'error',
+          'Votre demande n’a pas pu être envoyée. Merci de réessayer ou de nous appeler au 02 31 50 64 03.'
+        );
 
       } finally {
         submitBtn.disabled = false;
@@ -298,5 +228,4 @@
       }
     });
   }
-
 })();
