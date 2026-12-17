@@ -1,30 +1,26 @@
 # Site web — GT Mécanique Auto
 
-Site vitrine sur mesure pour **GT Mécanique Auto** (ZA de l'Espérance — Le Lion d'Or, 14370 Méry-Bissières-en-Auge).
+Site vitrine de GT Mécanique Auto (ZA de l'Espérance — Le Lion d'Or, 14370 Méry-Bissières-en-Auge).
 
-## Structure des fichiers
+## Fichiers principaux
 
-- `index.html` : page principale (présentation, véhicules pris en charge, prestations filtrables, réalisations d'atelier, achat/vente, carte, formulaire e-mail).
-- `mentions-legales.html` : mentions légales et politique de confidentialité (RGPD).
-- `assets/css/styles.css` : feuille de style complète (thème mixte contrasté noir/rouge/chrome en en-tête et fond clair pour les prestations).
-- `assets/js/main.js` : menu mobile, filtre des prestations, visionneuse photo et envoi du formulaire par e-mail.
-- `assets/img/` : logo (`logo-gt-mecanique.jpg`, `logo-gt-compact.jpg`), flyer et photos réelles de l'atelier.
-- `contact.php` : alternative optionnelle pour hébergement PHP (OVH, o2switch, Ionos).
+- `index.html` : pages et formulaire de demande de devis.
+- `assets/css/styles.css` : styles du site.
+- `assets/js/main.js` : interactions et envoi du formulaire.
+- `supabase/functions/nouvelle-demande/index.ts` : source suivie de la fonction Edge qui enregistre les demandes et déclenche les notifications.
+- `contact.php` : ancienne alternative d'envoi par e-mail ; le formulaire actuel ne l'appelle pas.
+- `mentions-legales.html` : mentions légales et politique de confidentialité.
+- `assets/img/` : logo, flyer et photos de l'atelier.
 
-## Envoi des e-mails depuis le formulaire
+## Demandes et notifications
 
-Par défaut, le formulaire envoie les demandes vers `gt.mecaniqueauto@gmail.com` via **FormSubmit** (fonctionne sur n'importe quel hébergeur statique gratuit comme Netlify, Vercel, GitHub Pages, ou sur un hébergement classique).
+Le formulaire envoie les demandes à la fonction Supabase `nouvelle-demande`. Celle-ci enregistre la demande dans `public.demandes`, puis transmet une notification Firebase Cloud Messaging aux appareils enregistrés dans `public.appareils_notifications`.
 
-1. **Première activation obligatoire** : une fois le site mis en ligne sur votre nom de domaine (en `https://`), envoyez un premier message de test depuis le formulaire. FormSubmit enverra un e-mail de confirmation sur `gt.mecaniqueauto@gmail.com` : cliquez une seule fois sur le lien d'activation, et tous les messages suivants arriveront directement dans votre boîte mail.
-2. **Option PHP (OVH / o2switch / Ionos)** : si vous préférez envoyer les e-mails directement depuis votre propre serveur sans passer par FormSubmit, ouvrez `assets/js/main.js` et remplacez `CONTACT_ENDPOINT = FORMSUBMIT_ENDPOINT;` par `CONTACT_ENDPOINT = 'contact.php';` (et adaptez l'adresse `From` dans `contact.php` avec votre nom de domaine).
+Les notifications Web utilisent le lien vers le tableau de bord admin et une notification Web Push affichable lorsque l'onglet est fermé. Les notifications Android utilisent un payload de notification système pour rester visibles lorsque l'application est en arrière-plan. Les utilisateurs doivent avoir accordé l'autorisation sur leur appareil.
 
-## Mise en ligne sur GitHub Pages
+La fonction est hébergée dans le projet Supabase existant de GT Mécanique Auto. Les identifiants de service Firebase et les clés privilégiées Supabase doivent rester dans les secrets de la fonction ; ne jamais les ajouter à ce dépôt.
 
-1. Créez un dépôt public sur GitHub (ex. `gt-mecanique-auto`).
-2. Importez tous les fichiers du projet à la racine du dépôt (`index.html`, `mentions-legales.html` et le dossier `assets/`).
-3. Dans **Settings → Pages**, sélectionnez **Deploy from a branch**, branche `main` et dossier `/ (root)`, puis enregistrez.
-4. Une fois le site accessible en `https://...`, envoyez un premier message test depuis le formulaire : FormSubmit enverra un unique e-mail d'activation sur `gt.mecaniqueauto@gmail.com` à confirmer une fois.
+## Mise en ligne du site
 
-## Personnalisation optionnelle
+Le site principal est publié depuis la branche `main` via GitHub Pages. La fonction Supabase est déployée séparément dans le projet existant ; une modification du fichier source dans ce dépôt ne la déploie pas automatiquement.
 
-- Dans `index.html` : si vous souhaitez afficher vos **horaires précis** (ex. Lundi – Vendredi 8h30–12h / 14h–18h30), mettez à jour le bloc « Rendez-vous & accueil ».
