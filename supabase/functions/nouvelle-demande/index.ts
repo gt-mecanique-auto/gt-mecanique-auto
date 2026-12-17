@@ -92,37 +92,48 @@ async function sendNotifications() {
     let response: Response | null = null;
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + auth.access_token,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token: device.token,
-            data: messageData,
-            android: {
-              priority: "HIGH",
-              ttl: "86400s",
-              notification: {
-                title: messageData.title,
-                body: messageData.body,
-              },
-            },
-            webpush: {
-              headers: { TTL: "86400", Urgency: "high" },
-              notification: {
-                title: messageData.title,
-                body: messageData.body,
-                icon: ADMIN_URL + "icon-192.png",
-                badge: ADMIN_URL + "icon-192.png",
-              },
-              fcmOptions: { link: ADMIN_URL },
-            },
+      try {
+        response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + auth.access_token,
+            "Content-Type": "application/json",
           },
-        }),
-      });
+          body: JSON.stringify({
+            message: {
+              token: device.token,
+              data: messageData,
+              android: {
+                priority: "HIGH",
+                ttl: "86400s",
+                notification: {
+                  title: messageData.title,
+                  body: messageData.body,
+                },
+              },
+              webpush: {
+                headers: { TTL: "86400", Urgency: "high" },
+                notification: {
+                  title: messageData.title,
+                  body: messageData.body,
+                  icon: ADMIN_URL + "icon-192.png",
+                  badge: ADMIN_URL + "icon-192.png",
+                },
+                fcmOptions: { link: ADMIN_URL },
+              },
+            },
+          }),
+        });
+      } catch (error) {
+        console.error("FCM request failed", {
+          message: error instanceof Error ? error.message : "Network error",
+        });
+        if (attempt < 2) {
+          await wait(300 * (2 ** attempt));
+          continue;
+        }
+        return { sent: false, removed: false };
+      }
 
       if (response.ok || (response.status !== 429 && response.status < 500)) {
         break;
