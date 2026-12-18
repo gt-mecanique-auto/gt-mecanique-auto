@@ -40,15 +40,78 @@
     });
   }
 
+  // 2 bis. Masquer l'en-tête pendant la descente, le retrouver à la remontée.
+  const siteHeader = document.querySelector('.site-header');
+  let previousScrollY = window.scrollY;
+  let scrollFramePending = false;
+
+  if (siteHeader) {
+    window.addEventListener('scroll', () => {
+      if (scrollFramePending) return;
+      scrollFramePending = true;
+
+      window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const scrollDelta = currentScrollY - previousScrollY;
+
+        if (currentScrollY < 90 || scrollDelta < -6) {
+          siteHeader.classList.remove('is-hidden');
+        } else if (scrollDelta > 7) {
+          siteHeader.classList.add('is-hidden');
+          if (mainNav?.classList.contains('is-open')) {
+            mainNav.classList.remove('is-open');
+            navToggle?.setAttribute('aria-expanded', 'false');
+          }
+        }
+
+        previousScrollY = currentScrollY;
+        scrollFramePending = false;
+      });
+    }, { passive: true });
+  }
+
   // 3. Filtres des prestations
   const filterButtons = document.querySelectorAll('.filter-btn');
   const serviceCards = document.querySelectorAll(
     '#services-grid .service-card'
   );
+  const serviceSearch = document.getElementById('service-search');
+  const serviceSearchStatus = document.getElementById('service-search-status');
+  const serviceEmpty = document.getElementById('service-empty');
+  let activeServiceCategory = 'all';
+
+  const normalizeSearchText = value => value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('fr');
+
+  const updateServiceResults = () => {
+    const query = normalizeSearchText(serviceSearch?.value.trim() || '');
+    let visibleCount = 0;
+
+    serviceCards.forEach(card => {
+      const matchesCategory = activeServiceCategory === 'all' ||
+        card.dataset.category === activeServiceCategory;
+      const matchesSearch = !query ||
+        normalizeSearchText(card.textContent || '').includes(query);
+      const visible = matchesCategory && matchesSearch;
+
+      card.hidden = !visible;
+      if (visible) visibleCount += 1;
+    });
+
+    if (serviceSearchStatus) {
+      serviceSearchStatus.textContent = query
+        ? `${visibleCount} prestation${visibleCount > 1 ? 's' : ''} trouvée${visibleCount > 1 ? 's' : ''}`
+        : `${visibleCount} prestation${visibleCount > 1 ? 's' : ''}`;
+    }
+
+    if (serviceEmpty) serviceEmpty.hidden = visibleCount > 0;
+  };
 
   filterButtons.forEach(button => {
     button.addEventListener('click', () => {
-      const selected = button.dataset.filter;
+      activeServiceCategory = button.dataset.filter || 'all';
 
       filterButtons.forEach(item => {
         const active = item === button;
@@ -56,14 +119,23 @@
         item.setAttribute('aria-selected', String(active));
       });
 
-      serviceCards.forEach(card => {
-        card.hidden = !(
-          selected === 'all' ||
-          card.dataset.category === selected
-        );
-      });
+      updateServiceResults();
     });
   });
+
+  serviceSearch?.addEventListener('input', updateServiceResults);
+  document.addEventListener('keydown', event => {
+    const activeTag = document.activeElement?.tagName;
+    if (
+      event.key === '/' &&
+      serviceSearch &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)
+    ) {
+      event.preventDefault();
+      serviceSearch.focus();
+    }
+  });
+  updateServiceResults();
 
   // 4. Agrandissement des photos
   const lightbox = document.getElementById('lightbox');
