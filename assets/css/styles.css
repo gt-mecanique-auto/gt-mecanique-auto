@@ -2053,3 +2053,115 @@ h1,h2,h3,h4,.section-title,.hero__title,.showcase-card__body h3,.trade-banner__c
 .showcase-card__media--renault::before { background-image:url("../img/renault-4cv-1952.png"); }
 .showcase-card__media--mercedes::before { background-image:url("../img/photo-atelier-gt.png"); }
 .showcase-card__media--contain img { position:relative; z-index:1; object-fit:contain; background:transparent; filter:drop-shadow(0 8px 18px rgba(0,0,0,.24)); }
+
+/* Mise en page dédiée aux téléphones : navigation compacte, lecture directe et commandes faciles au toucher. */
+@media (max-width:700px) {
+  html { scroll-padding-top:72px; }
+  body { padding-bottom:calc(68px + env(safe-area-inset-bottom)); background:#f2efe9; }
+  .topbar { display:none; }
+  .container { width:calc(100% - 28px); }
+  .site-header { position:sticky; top:0; z-index:50; transform:none; background:#111214; }
+  .site-header.is-hidden { transform:translateY(-105%); }
+  .header__inner { min-height:66px; }
+  .brand__logo { width:78px; height:54px; }
+  .nav-toggle { width:44px; height:44px; gap:5px; }
+  .main-nav { top:66px; max-height:calc(100dvh - 66px); overflow-y:auto; padding-bottom:env(safe-area-inset-bottom); }
+  .main-nav__list { gap:.15rem; padding:.55rem 1rem 1rem; }
+  .main-nav__link { min-height:48px; display:flex; align-items:center; padding:.75rem .45rem; font-size:1rem; }
+  .main-nav__list li:last-child { margin-top:.4rem; }
+  .main-nav__list .btn { min-height:50px; }
+
+  .hero { overflow:hidden; background:linear-gradient(145deg,#191c20 0%,#292e33 100%); }
+  .hero__grid { gap:1.55rem; padding-block:2.4rem 1.8rem; }
+  .hero__content::before { width:38px; height:3px; margin-bottom:.9rem; }
+  .eyebrow { gap:.45rem; font-size:.72rem; }
+  .eyebrow__code { padding:.28rem .42rem; font-size:.67rem; }
+  .hero__title { max-width:12ch; margin:.65rem 0 .85rem; font-size:clamp(2.45rem,11.4vw,3.55rem); line-height:1.04; letter-spacing:-.035em; }
+  .hero__lead { max-width:38ch; color:#e0e0dc; font-size:.94rem; line-height:1.6; }
+  .hero__actions { display:grid; grid-template-columns:1fr; gap:.65rem; margin-top:1.15rem; }
+  .hero__actions .btn { min-height:50px; width:100%; font-size:.92rem; }
+  .hero__visual { width:100%; margin-top:.15rem; }
+  .workshop-frame { padding:5px; border-radius:8px; background:#3a3f43; }
+  .workshop-frame__img { height:auto; aspect-ratio:1.18; object-fit:cover; }
+  .workshop-frame__caption { left:10px; right:10px; bottom:10px; padding:.55rem .65rem; font-size:.68rem; }
+
+  .vehicle-strip { background:#fff; }
+  .vehicle-strip__grid { grid-template-columns:repeat(2,minmax(0,1fr)); padding-block:.45rem; }
+  .vehicle-item { min-height:66px; gap:.55rem; padding:.55rem .4rem; }
+  .vehicle-item:nth-child(odd) { border-right:1px solid #e8e4dc; }
+  .vehicle-item:last-child { grid-column:auto; border-top:0; }
+  .vehicle-item strong { font-size:.78rem; }
+  .vehicle-item span { font-size:.66rem; line-height:1.35; }
+
+  .section { padding-block:2.8rem; }
+  .section-head { margin-bottom:1.2rem; }
+  .section-index { font-size:.65rem; }
+  .section-title { max-width:19ch; font-size:clamp(1.9rem,8vw,2.55rem); line-height:1.08; }
+  .section-intro { margin-top:.55rem; font-size:.88rem; line-height:1.55; }
+  .showcase-grid { grid-template-columns:minmax(0,1fr); gap:.9rem; }
+  .showcase-card { border-radius:8px; }
+  .showcase-card__media { aspect-ratio:1/1; }
+  .showcase-card__media--contain::before { filter:blur(16px) brightness(.9); }
+  .showcase-card__media--contain img { object-position:center; }
+  .showcase-card__zoom { right:.65rem; bottom:.65rem; min-width:0; min-height:42px; padding:.55rem .8rem; }
+  .showcase-card__body { padding:1rem 1rem 1.1rem; }
+  .showcase-card__body h3 { margin:.25rem 0 .4rem; font-size:1.22rem; line-height:1.18; }
+  .showcase-card__body p { font-size:.9rem; line-height:1.55; }
+  .trade-banner { margin-top:.9rem; padding:1.1rem; border-radius:8px; }
+  .trade-banner__content h3 { font-size:1.45rem; line-height:1.15; }
+  .trade-banner__content p:last-child { font-size:.88rem; line-height:1.55; }
+  .trade-banner__actions { margin-top:.8rem; }
+  .trade-banner__actions .btn { min-height:48px; }
+
+  #devis.section { padding-block:2.8rem; background:#e9e3d8; }
+  .contact-layout { gap:.8rem; }
+  .info-card,.form-card { border-radius:8px; box-shadow:0 6px 20px rgba(35,38,35,.055); }
+  .info-card { padding:1rem; }
+  .info-card__title { font-size:1.2rem; }
+  .direct-link { min-height:58px; }
+  .map-card__frame { height:210px; }
+  .form-card__head { padding:1.05rem 1rem .75rem; }
+  .form-card__head h3 { font-size:1.3rem; }
+  .devis-form { gap:.8rem; padding:1rem; }
+  .field input,.field select,.field textarea { min-height:50px; font-size:16px; }
+  .field textarea { min-height:120px; }
+  .form-actions .btn { width:100%; min-height:52px; }
+
+  #prestations.section { padding-block:2.8rem; }
+  #prestations .section-head { display:block; margin-bottom:1rem; padding-bottom:1rem; }
+  #prestations .section-title { max-width:14ch; margin-top:.2rem; font-size:clamp(2rem,8.5vw,2.65rem); line-height:1.04; }
+  #prestations .section-intro { margin-top:.6rem; font-size:.88rem; }
+  #prestations .services-toolbar { gap:.6rem; margin:1rem 0 .8rem; }
+  #prestations .service-search { min-height:50px; border-radius:7px; }
+  #prestations .service-search input { font-size:16px; }
+  #prestations .services-count { align-self:flex-end; font-size:.75rem; }
+  #prestations .filter-bar { gap:.45rem; margin-inline:-14px; padding:0 14px .55rem; }
+  #prestations .filter-btn { min-height:42px; padding:.55rem .78rem; font-size:.75rem; }
+  #prestations .services-grid { gap:.55rem; }
+  #prestations .service-card { border-radius:7px; }
+  #prestations .service-card__head { min-height:88px; grid-template-columns:32px minmax(0,1fr) 28px; gap:.65rem; padding:.7rem .75rem; }
+  #prestations .service-card__num { width:32px; height:32px; }
+  #prestations .service-card__name { font-size:.98rem; line-height:1.2; }
+  #prestations .service-card__teaser { margin-top:.25rem; font-size:.76rem; line-height:1.4; }
+  #prestations .service-card__list { gap:.45rem; margin:0 .8rem .85rem 3.25rem; padding-top:.7rem; font-size:.79rem; }
+
+  .site-footer { padding-top:2.3rem; }
+  .footer__grid { grid-template-columns:1fr 1fr; gap:1.2rem .8rem; padding-bottom:1.3rem; }
+  .footer__brand { grid-column:1/-1; }
+  .footer__logo { width:105px; height:70px; }
+  .footer__brand p { max-width:35ch; font-size:.82rem; }
+  .footer__col h4 { font-size:.72rem; }
+  .footer__col li { font-size:.76rem; line-height:1.4; }
+  .footer__bottom { padding-bottom:1rem; }
+  .mobile-dock { position:fixed; z-index:60; right:0; bottom:0; left:0; display:grid; grid-template-columns:.8fr 1.2fr; gap:.55rem; padding:.55rem 14px calc(.55rem + env(safe-area-inset-bottom)); }
+  .mobile-dock__btn { min-height:48px; border-radius:4px; font-size:.8rem; }
+  .lightbox { padding:1rem; }
+  .lightbox__figure img { max-height:calc(100dvh - 7rem); }
+}
+
+@media (max-width:390px) {
+  .hero__title { font-size:clamp(2.3rem,11vw,2.8rem); }
+  .section-title,#prestations .section-title { font-size:2rem; }
+  .mobile-dock { grid-template-columns:.9fr 1.1fr; gap:.4rem; padding-inline:10px; }
+  .mobile-dock__btn { font-size:.74rem; }
+}
